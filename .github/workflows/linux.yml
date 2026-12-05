@@ -46,7 +46,7 @@ jobs:
           mkdir ./ndll
 
       - name: Rebuild Lime (x86_64)
-        run: haxelib run lime rebuild linux -64 -release
+        run: haxelib run lime rebuild linux -64 -release -D HXCPP_LTO_THIN
 
       - name: Rebuild Lime (Alias x86_64)
         run: haxelib run lime rebuild alias -64
