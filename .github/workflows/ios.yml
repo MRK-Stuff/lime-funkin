@@ -37,7 +37,7 @@ jobs:
       - name: Rebuild Lime
         run: |
           haxelib run lime rebuild hxcpp
-          haxelib run lime rebuild ios -release
+          haxelib run lime rebuild ios -release -D HXCPP_LTO_THIN
 
       - name: Upload Artifact (ndll/iPhone)
         uses: actions/upload-artifact@v7
