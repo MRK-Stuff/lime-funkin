@@ -35,10 +35,10 @@ jobs:
           mkdir ./ndll
 
       - name: Rebuild Lime (x86_64)
-        run: haxelib run lime rebuild windows -64 -release
+        run: haxelib run lime rebuild windows -64 -release -D HXCPP_OPTIMIZE_LINK
 
       - name: Rebuild Lime (x86)
-        run: haxelib run lime rebuild windows -32 -release
+        run: haxelib run lime rebuild windows -32 -release -D HXCPP_OPTIMIZE_LINK
 
       - name: Rebuild Lime (Alias x86_64)
         run: haxelib run lime rebuild alias -64
