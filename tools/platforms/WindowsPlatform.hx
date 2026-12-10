@@ -24,6 +24,7 @@ class WindowsPlatform extends PlatformTarget
 	private var executablePath:String;
 	private var isMinGW:Bool;
 	private var is64:Bool;
+	private var isArm:Bool;
 	private var outputFile:String;
 
 	public function new(command:String, _project:HXProject, targetFlags:Map<String, String>)
@@ -34,6 +35,8 @@ class WindowsPlatform extends PlatformTarget
 
 		switch (System.hostArchitecture)
 		{
+			case ARM64:
+				defaults.architectures = [ARM64];
 			case X86:
 				defaults.architectures = [X86];
 			case X64:
@@ -51,9 +54,20 @@ class WindowsPlatform extends PlatformTarget
 			project.architectures.remove(excludeArchitecture);
 		}
 
-		isMinGW = (project.targetFlags.exists("mingw") || project.target != System.hostPlatform);
+		for (architecture in project.architectures)
+		{
+			if (architecture == Architecture.ARM64)
+			{
+				isArm = true;
+			}
+			
+			if (architecture == Architecture.X64 || architecture == Architecture.ARM64)
+			{
+				is64 = true;
+			}
+		}
 
-		is64 = project.architectures.contains(Architecture.X64) ? true : (isMinGW && System.hostArchitecture == ARM64);
+		isMinGW = (project.targetFlags.exists("mingw") || project.target != System.hostPlatform);
 
 		targetDirectory = Path.combine(project.app.path, project.config.getString("windows.output-directory", "windows"));
 
@@ -85,7 +99,7 @@ class WindowsPlatform extends PlatformTarget
 			}
 			else
 			{
-				copyIfNewer(Path.combine(dependency.path, "Windows" + (is64 ? "64" : "") + "/" + dependency.name + ".dll"),
+				copyIfNewer(Path.combine(dependency.path, "Windows" + (isArm ? "Arm" : "") + (is64 ? "64" : "") + "/" + dependency.name + ".dll"),
 					applicationDirectory
 					+ "/"
 					+ dependency.name
@@ -95,7 +109,7 @@ class WindowsPlatform extends PlatformTarget
 
 		for (ndll in project.ndlls)
 		{
-			ProjectHelper.copyLibrary(project, ndll, "Windows" + (is64 ? "64" : ""), "", ".ndll", applicationDirectory, project.debug);
+			ProjectHelper.copyLibrary(project, ndll, "Windows" + (isArm ? "Arm" : "") + (is64 ? "64" : ""), "", ".ndll", applicationDirectory, project.debug);
 		}
 
 		var haxeArgs = [hxml, "-D", "resourceFile=ApplicationMain.rc"];
@@ -103,9 +117,18 @@ class WindowsPlatform extends PlatformTarget
 
 		if (is64)
 		{
-			haxeArgs.push("-D");
-			haxeArgs.push("HXCPP_M64");
-			flags.push("-DHXCPP_M64");
+			if (isArm)
+			{
+				haxeArgs.push("-D");
+				haxeArgs.push("HXCPP_ARM64");
+				flags.push("-DHXCPP_ARM64");
+			}
+			else
+			{
+				haxeArgs.push("-D");
+				haxeArgs.push("HXCPP_M64");
+				flags.push("-DHXCPP_M64");
+			}
 		}
 		else
 		{
@@ -147,7 +170,7 @@ class WindowsPlatform extends PlatformTarget
 
 	public override function deploy():Void
 	{
-		DeploymentHelper.deploy(project, targetFlags, targetDirectory, "Windows" + (is64 ? "64" : ""));
+		DeploymentHelper.deploy(project, targetFlags, targetDirectory, "Windows" + (isArm ? "Arm" : "") + (is64 ? "64" : ""));
 	}
 
 	public override function display():Void
@@ -219,13 +242,30 @@ class WindowsPlatform extends PlatformTarget
 	{
 		var commands:Array<Array<String>> = [];
 
+		var arm64:Bool = targetFlags.exists("arm64");
 		var x86_64:Bool = targetFlags.exists("64") || targetFlags.exists("x86_64");
 		var x86_32:Bool = targetFlags.exists("32") || targetFlags.exists("x86_32");
 
-		if (!x86_64 && !x86_32)
+		if (!arm64 && !x86_64 && !x86_32)
 		{
-			x86_64 = !(isMinGW && System.hostArchitecture == ARM64) ? System.hostArchitecture == X64 : true;
-			x86_32 = !(isMinGW && System.hostArchitecture == ARM64) ? System.hostArchitecture == X86 : false;
+			arm64 = System.hostArchitecture == ARM64;
+			x86_64 = System.hostArchitecture == X64;
+			x86_32 = System.hostArchitecture == X86;
+		}
+
+		if (arm64)
+		{
+			var args:Array<String> = ["-Dwindows", "-DHXCPP_ARM64"];
+
+			if (isMinGW)
+			{
+				args.push("-Dmingw");
+
+				// For some reason `MinGW` uses the shared deps by default, which we don't really want, do we?
+				args.push("-Dno_shared_libs");
+			}
+
+			commands.push(args);
 		}
 
 		if (x86_64)
