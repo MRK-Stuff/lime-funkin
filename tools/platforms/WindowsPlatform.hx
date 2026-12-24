@@ -252,9 +252,7 @@ class WindowsPlatform extends PlatformTarget
 
 		if (arm64)
 		{
-			var args:Array<String> = ["-Dwindows", "-DHXCPP_ARM64"];
-
-			commands.push(args);
+			commands.push(["-Dwindows", "-DHXCPP_ARM64"]);
 		}
 		
 		if (x86_64)
