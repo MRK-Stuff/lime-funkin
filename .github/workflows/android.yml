@@ -46,6 +46,7 @@ jobs:
       - name: Rebuild Lime
         run: |
           haxelib run lime rebuild hxcpp
+          haxelib run lime rebuild tools
           haxelib run lime rebuild android -release
 
       - name: Upload Artifact (ndll/Android)
