@@ -27,6 +27,7 @@ jobs:
         run: |
           haxelib dev lime ${{ github.workspace }}
           haxelib run lime rebuild hxcpp
+          haxelib run lime rebuild tools
 
       - name: Remove Previous NDLLs
         shell: bash
@@ -97,6 +98,7 @@ jobs:
         run: |
           haxelib dev lime ${{ github.workspace }}
           haxelib run lime rebuild hxcpp
+          haxelib run lime rebuild tools
 
       - name: Remove Previous NDLLs
         shell: bash
